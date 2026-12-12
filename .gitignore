@@ -1,0 +1,12 @@
+node_modules/
+.screens/
+__pycache__/
+*.csv
+*.tsv
+*.xlsx
+*.pdf
+*.txt
+bolin-gre-*.json
+private/
+.DS_Store
+.gre-test-*/
