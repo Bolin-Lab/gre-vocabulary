@@ -10,7 +10,12 @@ try { data=load() } catch(e){
   main.textContent='无法读取本地记录，已停止写入。请检查浏览器存储权限或保留原数据后恢复。'
   throw e
 }
-let date=today(), p=plan(date,data.first,data.exam), view='home', source='eq', day=0, query='', page=0
+function calendar(){
+  const result=plan(date,data.first,data.exam)
+  if(data.bookStart) result.start=plan(date,data.bookStart,data.exam).start
+  return result
+}
+let date=today(), p=calendar(), view='home', source='eq', day=0, query='', page=0
 let session, test, timer, stale=false
 const book=()=>deck(data.rows)
 const all=()=>[...words,...book()]
@@ -56,7 +61,7 @@ function navigate(to){
 function refresh(){
   if(today()!==date){
     date=today()
-    p=plan(date,data.first,data.exam)
+    p=calendar()
     render()
   }
 }
@@ -163,7 +168,7 @@ main.onchange=async e=>{
   if(id==='exam'){
     if(!e.target.validity.valid || (value && value.length!==10)) return
     data.exam=value
-    p=plan(date,data.first,data.exam)
+    p=calendar()
     persist()
     notify(value?'已设置考试日期':'已取消倒计时')
     return
@@ -175,12 +180,17 @@ main.onchange=async e=>{
       if(files[0].size>4000000) throw Error('文件超过 4 MB')
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await files[0].arrayBuffer())
       if(stale) return
-      if(id==='import') data.rows=extend(data.rows,parseBook(text))
+      if(id==='import'){
+        const firstImport=!data.rows.length
+        data.rows=extend(data.rows,parseBook(text))
+        if(firstImport) data.bookStart=date
+        p=calendar()
+      }
       else{
         const restored=restore(text)
         if(!confirm('恢复将覆盖本设备现有词书和进度，确定继续？')) return
         data=restored
-        p=plan(date,data.first,data.exam)
+        p=calendar()
         session=test=null
       }
       persist()

@@ -30,6 +30,8 @@ async function run(){
       const go=a=>click('[data-go="'+a+'"]')
       const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width)
       await page.waitForSelector('.hero')
+      assert.ok(!(await page.locator('main').innerText()).includes('1–0'))
+      await page.getByRole('button',{name:'导入词书'}).waitFor()
       await fits()
       if(process.env.SHOT) await page.screenshot({path:process.env.SHOT+width+'.png'})
       await act('check')

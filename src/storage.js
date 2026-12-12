@@ -23,7 +23,7 @@ const dict=o=>o && typeof o==='object'&&!Array.isArray(o)
 export function restore(text){
   const s=JSON.parse(text)
   const fail=()=>{throw Error('备份格式或版本不符，数据未替换。')}
-  if(s?.version!==1||!date(s.first)||(s.exam!==''&&!date(s.exam)) || !Array.isArray(s.rows)||s.rows.length>5000||!dict(s.cards)||!dict(s.days)||
+  if(s?.version!==1||!date(s.first)||(s.bookStart!==undefined&&!date(s.bookStart))||(s.exam!==''&&!date(s.exam)) || !Array.isArray(s.rows)||s.rows.length>5000||!dict(s.cards)||!dict(s.days)||
     !Number.isFinite(s.rate)||s.rate<0.65||s.rate>1.15) fail()
   for(const r of s.rows) if(!dict(r)||![r.word,r.meaning].every(x=>typeof x==='string'&&x.trim())) fail()
   const ids=new Set([...words,...deck(s.rows)].map(x=>x.id))

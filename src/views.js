@@ -17,7 +17,11 @@ export function buildViews({data,date,p,view,source,day,query,session,test,book,
     const a=log(), n=due().length, b=batch(), count=b.length-unseen(b).length
     const tasks=[
       ['间隔复习',n?`${n} 个词到期，先回忆再看释义`:'今天没有到期词，可以回顾收藏',n?button('due','开始复习'):go('stars','看生词本')],
-      ...(p.start>=0?[['个人词书 快筛',`第 ${p.start+1}–${p.start+b.length} 词 · 已学 ${count}/${b.length} · 精记 10–15 个${b.length<100?'（本段已导入 '+b.length+'）':''}`,b.length?button('batch','开始快筛'):go('settings','导入词书')]]:[]),
+      ...(p.start<0?[]:!data.rows.length
+        ?[['个人词书','选择自己的 CSV 或 TSV 文件，保存在此浏览器。',go('settings','导入词书')]]
+        :b.length
+          ?[['个人词书快筛',`第 ${p.start+1}–${p.start+b.length} 词 · 已学 ${count}/${b.length}`,button('batch','开始快筛')]]
+          :[['个人词书','计划范围已结束，可继续自选或补学。',go('study','自主背诵')]]),
       ...(p.quiz?[['等价词测试',`已练 ${a.total} / ${p.quiz} 组 · 错题自动收藏`,button('test','开始测试')]]:[])
     ]
     const i=(Math.max(p.i,0)*5)%words.length
@@ -31,7 +35,7 @@ export function buildViews({data,date,p,view,source,day,query,session,test,book,
     </section>
     <div class="metrics">${[['今日学习',a.seen.length,'词'],['待复习',n,'词'],['测试正确率',a.total?Math.round(a.right/a.total*100)+'%':'—',''],['连续打卡',streak(data.days,date),'天']].map(([t,v,u])=>`<div>${t}<b>${v} <small>${u}</small></b></div>`).join('')}</div>
     <div class="layout"><section><div class="row"><h2>今日任务</h2>${a.checked?'<b>✓ 已打卡</b>':button('check','今日打卡','primary')}</div>
-    <p>${!p.quiz?'考试日，休息优先。':p.start<0?'今天不安排新词，优先回忆错词。':!b.length?'练习 50 组原创示例，或在设置中导入个人词书。':'先快筛，再回顾第 1、3、7 天的错词。'}</p>
+    <p>${!p.quiz?'考试日，休息优先。':p.start<0?'今天不安排新词，优先回忆错词。':!data.rows.length?'练习 50 组原创示例，或在设置中导入个人词书。':'先快筛，再回顾第 1、3、7 天的错词。'}</p>
     ${tasks.map(([t,d,c],i)=>`<div class="task"><span>0${i+1}</span><div><b>${t}</b><p>${d}</p></div>${c}</div>`).join('')}</section>
     <section class="pick"><div class="eyebrow">WORD OF THE DAY</div><h2>${audio(pick.word)}</h2>${details(pick)}<hr>${star(pick)}</section></div>`
   }
@@ -40,7 +44,7 @@ export function buildViews({data,date,p,view,source,day,query,session,test,book,
     page=Math.min(page,pages-1)
     const nav=`<div class="row pager"><span>共 ${list.length} 组</span><div><button data-act="prev" ${page===0?'disabled':''}>上一页</button> ${page+1} / ${pages} <button data-act="next" ${page+1===pages?'disabled':''}>下一页</button></div></div>`
     return nav+(list.length?`<div class="grid">${list.slice(page*30,page*30+30).map(x=>`<section><div class="row"><small>${x.day?'DAY '+x.day:'个人词书 · '+(+x.id.slice(1)+1)} ${data.cards[x.id]?.due?' · '+data.cards[x.id].due+' 复习':''}</small>${star(x)}</div><h3>${audio(x.word)}</h3>${details(x)}</section>`).join('')}</div>`+nav:
-      `<section>${view==='library'&&source==='zw'&&!data.rows.length?go('settings','导入 个人词书'):'暂无匹配词条。可在词库收藏，或调整搜索条件。'}</section>`)
+      `<section>${view==='library'&&source==='zw'&&!data.rows.length?go('settings','导入个人词书'):'暂无匹配词条。可在词库收藏，或调整搜索条件。'}</section>`)
   }
   function library(){
     return title(tabs[view],view==='stars'?'收藏与答错的词都会出现在这里。':'点击英文点读，支持搜索原词、等价词和中文。')+
@@ -49,7 +53,7 @@ export function buildViews({data,date,p,view,source,day,query,session,test,book,
   }
   function study(){
     if(!session) return title('单词背诵','自主选择范围，每次先回忆，再核对释义。')+`<div class="grid">${[
-      ['new','等价词 · 未学',unseen(words).length],['zw','个人词书 全书 · 未学',unseen(book()).length],
+      ['new','等价词 · 未学',unseen(words).length],['zw','个人词书 · 未学',unseen(book()).length],
       ...(data.rows.length>3000?[['extra','补充词汇 · 选学',data.rows.length-3000]]:[]),
       ['due','到期复习',due().length],['stars','生词本',stars().length],['random','随机抽背',20]
     ].map(([act,t,n])=>`<section><h2>${t}</h2><p>${n} 词</p>${act==='zw'&&!data.rows.length?go('settings','导入词书'):button(act,'开始 →')}</section>`).join('')}</div>`
@@ -87,7 +91,7 @@ export function buildViews({data,date,p,view,source,day,query,session,test,book,
   function settings(){
     return title('设置与数据','词书和进度仅保存在当前浏览器。清除网站数据前请备份，换设备可手动恢复。')+
       `<div class="layout"><section><h2>个人词书 · 已导入 ${data.rows.length} 词</h2>
-      <p>按首次使用日期每天安排 100 词，也可从背诵页自主学习。仅使用你有权使用的资料。按原书顺序，从第一词开始，上传 UTF-8 CSV 或 TSV（上限 5000 行）。每行是单词和中文释义，用逗号或制表符分隔。可带 word,meaning 表头。追加时请重新导入含原词条的完整文件。</p>
+      <p>从首次导入当天起每天安排 100 词，也可从背诵页自主学习。仅使用你有权使用的资料。按原书顺序，从第一词开始，上传 UTF-8 CSV 或 TSV（上限 5000 行）。每行是单词和中文释义，用逗号或制表符分隔。可带 word,meaning 表头。追加时请重新导入含原词条的完整文件。</p>
       <input aria-label="导入词书" type="file" id="import" accept=".txt,.csv,.tsv"><hr>${speed()}</section>
       <section><h2>考试倒计时</h2><p>可选，个人设置保存在当前浏览器。</p><label>考试日期 <input id="exam" type="date" max="9999-12-31" value="${p.exam}"></label><hr><h2>备份与恢复</h2><p>JSON 备份包含私人词库、打卡和学习进度，请勿公开分享。</p>${button('export','导出备份','primary')} ${button('copy','查看备份文本')}<textarea hidden readonly aria-label="备份文本" id="backup"></textarea><hr><label>恢复并替换当前数据<input type="file" id="restore" accept=".json"></label></section></div>`
   }
